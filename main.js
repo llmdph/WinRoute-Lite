@@ -16,6 +16,8 @@ let quitPromise = null;
 const engine = new ProxyEngine();
 const transparentEngine = new TransparentEngine(engine);
 
+app.disableHardwareAcceleration();
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1080,
@@ -27,13 +29,16 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      spellcheck: false,
     },
   });
   mainWindow.removeMenu();
   mainWindow.on('close', (event) => {
     if (isQuitting) return;
     event.preventDefault();
-    mainWindow.hide();
+    const windowToClose = mainWindow;
+    mainWindow = null;
+    windowToClose.destroy();
     updateTrayMenu();
   });
   mainWindow.on('closed', () => {
