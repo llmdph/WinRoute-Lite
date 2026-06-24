@@ -108,7 +108,3 @@ preload.js               Renderer IPC bridge
 WinRoute Lite 使用自有名称、界面和实现，不包含任何商业代理软件的图标、驱动、二进制文件或配置文件。项目底层透明接管使用官方 WinDivert 2.2.2，相关文件保留在 `assets/windivert/`，并随附原始 `LICENSE`、`README`、`VERSION`。
 
 项目源码以 MIT License 发布。第三方依赖和 WinDivert 的许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-## 隐私
-
-配置数据保存在 Electron 用户数据目录下的 `data.json`，不会写入仓库。请不要提交真实服务器地址、代理账号、代理密码、截图中的敏感信息或构建产物。
