@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WinRoute Lite</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- 左侧：服务器列表 -->
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span class="logo">WinRoute <em>Lite</em></span>
+          <button id="addServerBtn" class="btn-icon" title="添加服务器">+</button>
+        </div>
+        <ul id="serverList" class="server-list"></ul>
+      </aside>
+
+      <!-- 右侧：代理管理 -->
+      <main class="content">
+        <section class="access-panel">
+          <div class="access-main">
+            <span class="access-label">接管模式</span>
+            <div class="segmented" aria-label="接管模式">
+              <button id="modeLocalBtn" type="button">WinDivert 透明接管</button>
+            </div>
+            <span id="accessStatus" class="status-chip">未运行</span>
+          </div>
+        </section>
+
+        <header id="serverHeader" class="server-header hidden">
+          <div class="server-title">
+            <h2 id="serverName"></h2>
+            <span id="serverHost" class="muted"></span>
+          </div>
+          <div class="server-actions">
+            <label class="master-switch">
+              <span>总开关</span>
+              <label class="switch">
+                <input type="checkbox" id="masterToggle" />
+                <span class="slider"></span>
+              </label>
+            </label>
+            <button id="editServerBtn" class="btn btn-light">编辑</button>
+            <button id="deleteServerBtn" class="btn btn-danger-light">删除</button>
+            <button id="addProxyBtn" class="btn btn-primary">+ 添加代理</button>
+          </div>
+        </header>
+
+        <div id="emptyHint" class="empty-hint">
+          <p>请选择左侧服务器，或点击 + 添加一个服务器</p>
+        </div>
+
+        <div id="proxyTableWrap" class="table-wrap hidden">
+          <table class="proxy-table">
+            <thead>
+              <tr>
+                <th>名称</th>
+                <th>协议</th>
+                <th>端口</th>
+                <th>账号</th>
+                <th>启用</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="proxyTbody"></tbody>
+          </table>
+        </div>
+
+        <section class="log-panel">
+          <div class="log-head">
+            <span class="log-title">运行日志</span>
+            <button id="clearLogBtn" class="btn btn-light btn-sm">清空</button>
+          </div>
+          <div id="logBody" class="log-body"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- 弹窗：服务器 -->
+    <div id="serverModal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="serverModalTitle">添加服务器</h3>
+        <label>名称<input id="serverInputName" type="text" placeholder="例如：香港节点" /></label>
+        <label>服务器地址<input id="serverInputHost" type="text" placeholder="例如：1.2.3.4 或 proxy.example.com" /></label>
+        <p class="form-tip">服务器只需地址，端口在各代理里单独配置。</p>
+        <div class="modal-actions">
+          <button class="btn btn-light" data-close="serverModal">取消</button>
+          <button id="serverSaveBtn" class="btn btn-primary">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 弹窗：代理 -->
+    <div id="proxyModal" class="modal hidden">
+      <div class="modal-card">
+        <h3 id="proxyModalTitle">添加代理</h3>
+        <div class="form-row">
+          <label>名称<input id="proxyInputName" type="text" placeholder="代理名称" /></label>
+          <label>端口<input id="proxyInputPort" type="number" placeholder="例如 1080" /></label>
+        </div>
+        <div class="form-row">
+          <label>协议
+            <select id="proxyInputProtocol">
+              <option value="socks5">SOCKS5</option>
+              <option value="socks4">SOCKS4</option>
+              <option value="http">HTTP</option>
+            </select>
+          </label>
+        </div>
+        <label class="check-row">
+          <input id="proxyInputAuthEnabled" type="checkbox" />
+          <span>启用账号密码</span>
+        </label>
+        <div class="form-row" id="authFields">
+          <label>账号<input id="proxyInputUser" type="text" placeholder="用户名" /></label>
+          <label>密码<input id="proxyInputPass" type="password" placeholder="密码" /></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-light" data-close="proxyModal">取消</button>
+          <button id="proxySaveBtn" class="btn btn-primary">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 弹窗：代理规则 -->
+    <div id="rulesModal" class="modal hidden">
+      <div class="modal-card modal-wide">
+        <h3>代理规则 · <span id="rulesProxyName"></span></h3>
+        <p class="form-tip">按顺序匹配，命中第一条即生效。主机支持通配符 *（多个用 ; 分隔），端口支持列表与区间（如 80,443,8000-9000）。留空表示全部。</p>
+        <table class="rules-table">
+          <thead>
+            <tr>
+              <th>目标主机</th>
+              <th>目标端口</th>
+              <th>动作</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="rulesTbody"></tbody>
+        </table>
+        <button id="addRuleBtn" class="btn btn-light btn-sm">+ 添加规则</button>
+        <div class="modal-actions">
+          <button class="btn btn-light" data-close="rulesModal">取消</button>
+          <button id="rulesSaveBtn" class="btn btn-primary">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
