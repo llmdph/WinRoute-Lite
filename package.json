@@ -4,9 +4,10 @@
   "description": "Windows transparent TCP routing helper for many upstream SOCKS/HTTP services",
   "main": "main.js",
   "scripts": {
+    "build:helper": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-helper.ps1",
     "start": "set ELECTRON_RUN_AS_NODE=& electron .",
-    "pack": "electron-builder --dir",
-    "dist": "electron-builder --win"
+    "pack": "npm run build:helper && electron-builder --dir",
+    "dist": "npm run build:helper && electron-builder --win"
   },
   "author": "",
   "license": "MIT",

@@ -2,10 +2,12 @@ const { EventEmitter } = require('events');
 const { execFile, spawn } = require('child_process');
 const dns = require('dns').promises;
 const net = require('net');
+const fs = require('fs');
 
 const DEFAULT_TRANSPARENT_PORT = 10900;
 const MAPPING_TTL_MS = 30000;
 const MAPPING_WAIT_MS = 300;
+const FIRST_PACKET_PEEK_MS = 180;
 
 class TransparentEngine extends EventEmitter {
   constructor(proxyEngine) {
@@ -34,6 +36,7 @@ class TransparentEngine extends EventEmitter {
       filter: config.filter,
       port: config.transparentPort,
       scriptPath: config.scriptPath,
+      helperPath: config.helperPath,
       windivertDir: config.windivertDir,
     });
 
@@ -104,15 +107,31 @@ class TransparentEngine extends EventEmitter {
 
   startHelper(config) {
     const payload = Buffer.from(JSON.stringify(config), 'utf8').toString('base64');
-    const child = spawn(
-      'powershell.exe',
-      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', config.scriptPath, '-ConfigBase64', payload],
-      {
-        cwd: config.windivertDir,
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'pipe'],
-      }
-    );
+    const helperExe = config.helperPath && fsExists(config.helperPath);
+    const child = helperExe
+      ? spawn(
+          config.helperPath,
+          [
+            '--filter-base64',
+            Buffer.from(config.filter, 'utf8').toString('base64'),
+            '--transparent-port',
+            String(config.transparentPort),
+          ],
+          {
+            cwd: config.windivertDir,
+            windowsHide: true,
+            stdio: ['pipe', 'pipe', 'pipe'],
+          }
+        )
+      : spawn(
+          'powershell.exe',
+          ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', config.scriptPath, '-ConfigBase64', payload],
+          {
+            cwd: config.windivertDir,
+            windowsHide: true,
+            stdio: ['pipe', 'pipe', 'pipe'],
+          }
+        );
     this.child = child;
     this.stdoutBuffer = '';
     this.lastHelperError = null;
@@ -252,7 +271,7 @@ class TransparentEngine extends EventEmitter {
         return;
       }
 
-      peekFirstChunk(client, 700).then((firstChunk) => {
+      peekFirstChunk(client, FIRST_PACKET_PEEK_MS).then((firstChunk) => {
         if (client.destroyed) return;
         const sniffedHost = parseHttpHost(firstChunk) || parseTlsSni(firstChunk);
         const matchTarget = {
@@ -328,11 +347,21 @@ async function buildRuntimeConfig(options) {
   ];
   return {
     scriptPath: options.scriptPath,
+    helperPath: options.helperPath,
     windivertDir: options.windivertDir,
     transparentPort,
     transparentAddress: '0.0.0.0',
     filter: filterParts.join(' and '),
   };
+}
+
+function fsExists(filePath) {
+  try {
+    fs.accessSync(filePath);
+    return true;
+  } catch (err) {
+    return false;
+  }
 }
 
 function buildInterceptFilter(state) {

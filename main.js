@@ -17,6 +17,21 @@ const engine = new ProxyEngine();
 const transparentEngine = new TransparentEngine(engine);
 
 app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-software-rasterizer');
+
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (app.isReady()) {
+      showMainWindow();
+      return;
+    }
+    app.once('ready', showMainWindow);
+  });
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -48,6 +63,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  if (!gotSingleInstanceLock) return;
   if (ensureElevatedRuntime()) return;
   store = new Store(path.join(app.getPath('userData'), 'data.json'));
   createTray();
@@ -281,6 +297,7 @@ async function syncTransparentEngine() {
     state,
     transparentPort: state.transparentPort || DEFAULT_TRANSPARENT_PORT,
     scriptPath: resolveRuntimePath('scripts', 'windivert-helper.ps1'),
+    helperPath: resolveRuntimePath('scripts', 'windivert-helper.exe'),
     windivertDir: resolveRuntimePath('assets', 'windivert', 'x64'),
   });
 }
